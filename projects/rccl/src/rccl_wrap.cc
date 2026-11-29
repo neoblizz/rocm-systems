@@ -3245,6 +3245,13 @@ void rcclNetRegCommit(struct ncclComm* comm, struct ncclReg* regRecord, int numS
   }
   regRecord->rcclNet.allPeers = true;
 }
+
+// A CTA cap bounds the communicator's channels and wave channels take several per workgroup,
+// so a capped communicator keeps the plain layout: one channel per workgroup, up to the cap.
+bool rcclCtaCapAllowsWaveChannels(int maxCTAs) {
+  return maxCTAs <= 0 || maxCTAs >= MAXCHANNELS;
+}
+
 #ifdef ENABLE_WARP_SPEED
 void rcclSetWarpSpeedCUs(struct ncclComm* comm, int algo, int threadsPerBlock, int& rcclWarpSpeedChannels) {
   static int userChannelControlInput = RCCL_VALUE_UNSET;
@@ -3316,7 +3323,8 @@ bool rcclIsAboveWarpSpeedThreshold(struct ncclComm* comm, struct ncclTaskColl* i
 
 bool rcclCanUseWarpSpeedAuto(struct ncclComm* comm, int nNodes) {
   return IsArchMatch(comm->topo->nodes[GPU].nodes[0].gpu.gcn, "gfx950") && (nNodes == 1) &&
-         (rcclParamWarpSpeedAutoMode() != 0) && comm->cuCount > 128; // Only use in SPX mode, 256 CU on gfx950
+         (rcclParamWarpSpeedAutoMode() != 0) && comm->cuCount > 128 && // Only use in SPX mode, 256 CU on gfx950
+         rcclCtaCapAllowsWaveChannels(comm->config.maxCTAs);
 }
 
 bool rcclWarpSpeedChannelCountSupported(struct ncclComm* comm) {

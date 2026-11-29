@@ -885,6 +885,17 @@ TEST(WrapMicrotest, GetMaxNthreads_NonGfx950Arch) {
   DeleteCommWithArch(comm);
 }
 
+// A communicator with a CTA cap keeps the plain channel layout.
+TEST(WrapMicrotest, CtaCapAllowsWaveChannels_OnlyWithoutAUserCap) {
+  EXPECT_TRUE(rcclCtaCapAllowsWaveChannels(MAXCHANNELS)) << "the default: no cap";
+  EXPECT_TRUE(rcclCtaCapAllowsWaveChannels(MAXCHANNELS + 1));
+  EXPECT_TRUE(rcclCtaCapAllowsWaveChannels(NCCL_CONFIG_UNDEF_INT)) << "config not parsed";
+  EXPECT_TRUE(rcclCtaCapAllowsWaveChannels(0)) << "0 is not a cap";
+  EXPECT_FALSE(rcclCtaCapAllowsWaveChannels(MAXCHANNELS - 1));
+  EXPECT_FALSE(rcclCtaCapAllowsWaveChannels(96));
+  EXPECT_FALSE(rcclCtaCapAllowsWaveChannels(1));
+}
+
 // ===========================================================================
 // rcclSetDefaultBuffSizes -- rccl_wrap.cc:1646-1654. Isolated: its own
 // maxNthreads[] is a function-local static, computed once per process and
