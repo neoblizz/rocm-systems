@@ -94,8 +94,8 @@ __device__ __attribute__((noinline)) void runRing(int tid, int nthreads, struct 
 #else
   ncclRing* ring = &ncclShmem.channel.ring;
 #endif
-  int const* ringRanks = ring->userRanks;
   const int nranks = ncclShmem.comm.nRanks;
+  const rcclRingRanks ringRanks(ring->userRanks, nranks, /*inRegister=*/Proto::Id == NCCL_PROTO_SIMPLE);
   size_t count;
   size_t gridOffset;
   size_t channelCount;

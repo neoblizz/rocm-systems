@@ -22,8 +22,8 @@ __device__ __attribute__((noinline)) void runRing(int tid, int nthreads, struct 
 #else
   ncclRing* ring = &ncclShmem.channel.ring;
 #endif
-  const int* ringRanks = ring->userRanks;
   const int nranks = ncclShmem.comm.nRanks;
+  const rcclRingRanks ringRanks(ring->userRanks, nranks, /*inRegister=*/Proto::Id == NCCL_PROTO_SIMPLE);
   ssize_t count, partOffset, partCount, chunkCount;
 #ifdef ENABLE_WARP_SPEED
   ncclCollCbdPart(work, ncclShmem.warpChannelId[warp], Proto::Id, sizeof(T), &count, &partOffset, &partCount,

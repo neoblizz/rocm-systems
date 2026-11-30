@@ -1,0 +1,1 @@
+* The ring AllGather and ReduceScatter kernels with the Simple protocol read the ring order of a ring of up to 8 ranks once, when the collective starts, instead of one entry from global memory at the start of every step.

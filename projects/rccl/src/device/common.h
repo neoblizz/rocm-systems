@@ -116,6 +116,26 @@ extern __shared__ ulong2
 #endif
 #endif
 
+// Ring order (ncclRing::userRanks) of a ring kernel. With inRegister, a ring of up to 8 ranks is read once and kept
+// in one register, a byte per entry: every entry is a rank below 8. Otherwise each lookup loads from global memory.
+struct rcclRingRanks {
+  static constexpr int MaxInRegister = 8;
+  const int* userRanks;
+  uint64_t packed;
+  bool inRegister;
+  __device__ __forceinline__ rcclRingRanks(const int* userRanks_, int nranks, bool inRegister_)
+    : userRanks(userRanks_), packed(0), inRegister(inRegister_ && nranks <= MaxInRegister) {
+    if (inRegister) {
+      // Entries past nranks do not exist; entry 0 is read in their place and never looked up.
+#pragma unroll
+      for (int k = 0; k < MaxInRegister; k++) packed |= (uint64_t)userRanks[k < nranks ? k : 0] << (8 * k);
+    }
+  }
+  __device__ __forceinline__ int operator[](int i) const {
+    return inRegister ? (int)((packed >> (8 * i)) & 0xff) : userRanks[i];
+  }
+};
+
 #if RCCL_TDM_STAGE_BYTES_PER_WARP
 __device__ inline void* ncclTdmStageForWarp(int warp) {
   return ncclShmem.tdmStage + warp * RCCL_TDM_STAGE_BYTES_PER_WARP;
